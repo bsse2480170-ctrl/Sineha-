@@ -1,11 +1,290 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<module type="JAVA_MODULE" version="4">
-  <component name="NewModuleRootManager" inherit-compiler-output="true">
-    <exclude-output />
-    <content url="file://$MODULE_DIR$">
-      <sourceFolder url="file://$MODULE_DIR$/src" isTestSource="false" />
-    </content>
-    <orderEntry type="inheritedJdk" />
-    <orderEntry type="sourceFolder" forTests="false" />
-  </component>
-</module>
+import java.io.*;
+import java.util.Scanner;
+import java.util.Stack;
+
+class Post {
+    int postID;
+    String userName;
+    String content;
+    Post next;
+
+    Post(int postID, String userName, String content) {
+        this.postID = postID;
+        this.userName = userName;
+        this.content = content;
+    }
+
+    @Override
+    public String toString() {
+        return postID + "," + userName + "," + content;
+    }
+}
+
+class SocialMediaFeed {
+    Post head;
+    Scanner sc = new Scanner(System.in);
+    final String FILE_NAME = "posts.txt";
+
+    // ---------------- FILE HANDLING ----------------
+
+    void saveToFile() {
+        try (PrintWriter pw = new PrintWriter(new FileWriter(FILE_NAME))) {
+            Post temp = head;
+            while (temp != null) {
+                pw.println(temp.toString());
+                temp = temp.next;
+            }
+        } catch (Exception e) {
+            System.out.println("Error saving file.");
+        }
+    }
+
+    void loadFromFile() {
+        try (BufferedReader br = new BufferedReader(new FileReader(FILE_NAME))) {
+            String line;
+            head = null;
+            while ((line = br.readLine()) != null) {
+                String[] data = line.split(",");
+                insertPostFromFile(
+                        Integer.parseInt(data[0]),
+                        data[1],
+                        data[2]
+                );
+            }
+        } catch (Exception e) {
+            System.out.println("No saved file found. Starting fresh...");
+        }
+    }
+
+    void insertPostFromFile(int id, String user, String content) {
+        Post newPost = new Post(id, user, content);
+        if (head == null) head = newPost;
+        else {
+            Post temp = head;
+            while (temp.next != null) temp = temp.next;
+            temp.next = newPost;
+        }
+    }
+
+    // ---------------- CRUD ----------------
+
+    void addPost() {
+        System.out.print("Enter Post ID: ");
+        int id = sc.nextInt(); sc.nextLine();
+        System.out.print("Enter User Name: ");
+        String user = sc.nextLine();
+        System.out.print("Enter Content: ");
+        String content = sc.nextLine();
+
+        Post newPost = new Post(id, user, content);
+
+        if (head == null) head = newPost;
+        else {
+            Post temp = head;
+            while (temp.next != null) temp = temp.next;
+            temp.next = newPost;
+        }
+
+        saveToFile();
+        System.out.println("Post added!\n");
+    }
+
+    void displayStack() {
+        if (head == null) {
+            System.out.println("No posts available.\n");
+            return;
+        }
+
+        Stack<Post> st = new Stack<>();
+        Post temp = head;
+
+        while (temp != null) {
+            st.push(temp);
+            temp = temp.next;
+        }
+
+        System.out.println("Posts (Newest First):");
+        while (!st.isEmpty()) {
+            Post p = st.pop();
+            System.out.println("ID: " + p.postID +
+                    " | User: " + p.userName +
+                    " | Content: " + p.content);
+        }
+        System.out.println();
+    }
+
+    void displayQueue() {
+        if (head == null) {
+            System.out.println("No posts available.\n");
+            return;
+        }
+
+        System.out.println("Posts (Oldest First):");
+        Post temp = head;
+        while (temp != null) {
+            System.out.println("ID: " + temp.postID +
+                    " | User: " + temp.userName +
+                    " | Content: " + temp.content);
+            temp = temp.next;
+        }
+        System.out.println();
+    }
+
+    void updatePost() {
+        System.out.print("Enter Post ID to update: ");
+        int id = sc.nextInt(); sc.nextLine();
+
+        Post temp = head;
+        while (temp != null) {
+            if (temp.postID == id) {
+                System.out.print("Enter New Content: ");
+                temp.content = sc.nextLine();
+                saveToFile();
+                System.out.println("Post updated!\n");
+                return;
+            }
+            temp = temp.next;
+        }
+        System.out.println("Post not found.\n");
+    }
+
+    void deletePostByID() {
+        if (head == null) {
+            System.out.println("No posts available.\n");
+            return;
+        }
+
+        System.out.print("Enter Post ID to delete: ");
+        int id = sc.nextInt(); sc.nextLine();
+
+        if (head.postID == id) {
+            head = head.next;
+            saveToFile();
+            System.out.println("Post deleted!\n");
+            return;
+        }
+
+        Post temp = head;
+        while (temp.next != null && temp.next.postID != id) {
+            temp = temp.next;
+        }
+
+        if (temp.next == null)
+            System.out.println("Post not found.\n");
+        else {
+            temp.next = temp.next.next;
+            saveToFile();
+            System.out.println("Post deleted!\n");
+        }
+    }
+
+    void searchPost() {
+        System.out.print("Enter keyword: ");
+        String key = sc.nextLine().toLowerCase();
+
+        Post temp = head;
+        boolean found = false;
+
+        while (temp != null) {
+            if (temp.content.toLowerCase().contains(key)) {
+                System.out.println("ID: " + temp.postID +
+                        " | User: " + temp.userName +
+                        " | Content: " + temp.content);
+                found = true;
+            }
+            temp = temp.next;
+        }
+
+        if (!found) System.out.println("No matching posts.");
+        System.out.println();
+    }
+
+    // ---------------- INSERTION SORT ----------------
+
+    Post[] insertionSort() {
+        int count = 0;
+        Post temp = head;
+        while (temp != null) {
+            count++;
+            temp = temp.next;
+        }
+
+        Post[] arr = new Post[count];
+        temp = head;
+        int i = 0;
+        while (temp != null) {
+            arr[i++] = temp;
+            temp = temp.next;
+        }
+
+        for (i = 1; i < arr.length; i++) {
+            Post key = arr[i];
+            int j = i - 1;
+
+            while (j >= 0 && arr[j].postID > key.postID) {
+                arr[j + 1] = arr[j];
+                j--;
+            }
+            arr[j + 1] = key;
+        }
+        return arr;
+    }
+
+    void displaySortedPosts() {
+        Post[] sorted = insertionSort();
+        if (sorted.length == 0) {
+            System.out.println("No posts available.\n");
+            return;
+        }
+
+        System.out.println("Posts Sorted by Post ID (Insertion Sort):");
+        for (Post p : sorted) {
+            System.out.println("ID: " + p.postID +
+                    " | User: " + p.userName +
+                    " | Content: " + p.content);
+        }
+        System.out.println();
+    }
+
+    // ---------------- MENU ----------------
+
+    void menu() {
+        loadFromFile();
+
+        while (true) {
+            System.out.println("=== Social Media Feed Manager ===");
+            System.out.println("1. Add Post");
+            System.out.println("2. View Posts Newest First");
+            System.out.println("3. View Posts Oldest First");
+            System.out.println("4. Search Post");
+            System.out.println("5. Update Post");
+            System.out.println("6. Delete Post");
+            System.out.println("7. View Sorted Posts (Insertion Sort)");
+            System.out.println("8. Exit");
+            System.out.print("Enter choice: ");
+
+            int ch = sc.nextInt(); sc.nextLine();
+
+            switch (ch) {
+                case 1 -> addPost();
+                case 2 -> displayStack();
+                case 3 -> displayQueue();
+                case 4 -> searchPost();
+                case 5 -> updatePost();
+                case 6 -> deletePostByID();
+                case 7 -> displaySortedPosts();
+                case 8 -> {
+                    System.out.println("Exiting...");
+                    return;
+                }
+                default -> System.out.println("Invalid choice.\n");
+            }
+        }
+    }
+}
+
+public class MiniSocialMediaFeed {
+    public static void main(String[] args) {
+        new SocialMediaFeed().menu();
+    }
+}
